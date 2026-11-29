@@ -675,6 +675,196 @@ html.mag-ouvert { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .pt-mur-ouv__piste, .pt-ouv__suite::after { animation: none; } }
 
+/* ---------- Rideau : une image se dévoile en entrant à l'écran ---------- */
+.js .vi-rideau img { clip-path: inset(0 0 100% 0); transform: scale(1.08); transition: clip-path 1.5s var(--lent), transform 2.4s var(--lent); }
+.js .vi-rideau.est-visible img { clip-path: inset(0); transform: none; }
+
+/* ---------- La ville : ouverture ---------- */
+.vi-ouv { position: relative; height: 100vh; height: 100svh; min-height: 620px; overflow: hidden; background: #141C17; color: var(--ivoire); }
+.vi-ouv__image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; transform-origin: 50% 40%; animation: vi-zoom 24s var(--lent) both; }
+@keyframes vi-zoom { from { transform: scale(1.16); } to { transform: scale(1); } }
+.vi-ouv__voile { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20, 28, 23, .55), rgba(20, 28, 23, 0) 70%), linear-gradient(180deg, rgba(20, 28, 23, .6), rgba(20, 28, 23, .2) 30%, rgba(20, 28, 23, .35) 55%, rgba(20, 28, 23, .92)); }
+.vi-ouv__texte { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; max-width: 1180px; padding: 120px var(--marge) clamp(56px, 9vh, 104px); }
+.vi-ouv__texte > * { animation: vi-monte 1.5s var(--lent) both; }
+.vi-ouv__texte > :nth-child(2) { animation-delay: .15s; }
+.vi-ouv__texte > :nth-child(3) { animation-delay: .3s; }
+.vi-ouv__texte > :nth-child(4) { animation-delay: .45s; }
+.vi-ouv__texte > :nth-child(5) { animation-delay: .6s; }
+@keyframes vi-monte { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+.vi-ouv .etiquette { color: var(--or-clair); }
+.vi-ouv h1 { margin: 18px 0 26px; font: 300 clamp(56px, 9.4vw, 164px)/.88 var(--titre); letter-spacing: -.02em; }
+.vi-ouv h1 em { display: block; padding-left: .6em; font-style: italic; color: var(--or-clair); }
+.vi-ouv .chapeau { max-width: 33em; color: rgba(246, 241, 231, .88); }
+.vi-ouv__chiffres { display: flex; flex-wrap: wrap; gap: 14px clamp(28px, 4vw, 60px); list-style: none; margin: 34px 0 0; padding: 26px 0 0; border-top: 1px solid rgba(246, 241, 231, .25); font: 500 11px/1.4 var(--texte); letter-spacing: .22em; text-transform: uppercase; color: rgba(246, 241, 231, .75); }
+.vi-ouv__chiffres strong { display: block; margin-bottom: 4px; font: 300 clamp(36px, 3.4vw, 52px)/1 var(--titre); letter-spacing: 0; color: var(--ivoire); font-variant-numeric: lining-nums; }
+.vi-ouv .pt-ouv__suite { margin-top: 30px; }
+.vi-ouv__legende { position: absolute; right: var(--marge); bottom: 22px; z-index: 1; margin: 0; max-width: 22em; font-size: 12px; text-align: right; color: rgba(246, 241, 231, .6); }
+
+/* ---------- La ville : les cinq quartiers ---------- */
+.vi-quartiers { background: var(--papier); padding: clamp(80px, 10vw, 150px) 0 0; }
+.vi-quartiers__tete { padding: 0 var(--marge); text-align: center; }
+.vi-exergue { margin: 0 auto; max-width: 20em; }
+.vi-exergue p { margin: 0; font: italic 300 clamp(34px, 4.6vw, 72px)/1.1 var(--titre); color: var(--eucalyptus); }
+.vi-exergue cite { display: block; margin-top: 22px; font: 500 11px/1.4 var(--texte); font-style: normal; letter-spacing: .22em; text-transform: uppercase; color: var(--or); }
+.vi-quartiers__rang { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: clamp(56px, 7vw, 96px); }
+.vi-quartier-tuile { position: relative; display: flex; flex-direction: column; justify-content: flex-end; aspect-ratio: 3 / 4; padding: clamp(18px, 2vw, 30px); overflow: hidden; color: var(--ivoire); text-decoration: none; background: #141C17; }
+.vi-quartier-tuile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .82; transition: transform 1.8s var(--lent), opacity .8s var(--lent); }
+.vi-quartier-tuile::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 28, 23, 0) 35%, rgba(20, 28, 23, .85)); }
+.vi-quartier-tuile:hover img, .vi-quartier-tuile:focus-visible img { transform: scale(1.07); opacity: 1; }
+.vi-quartier-tuile > span { position: relative; z-index: 1; }
+.vi-quartier-tuile__num { position: absolute !important; top: clamp(16px, 2vw, 26px); left: clamp(18px, 2vw, 30px); font: italic 300 clamp(36px, 3.4vw, 54px)/1 var(--titre); color: var(--or-clair); }
+.vi-quartier-tuile__nom { font: 400 clamp(22px, 2vw, 32px)/1.08 var(--titre); }
+.vi-quartier-tuile__compte { margin-top: 8px; font: 500 11px/1 var(--texte); letter-spacing: .22em; text-transform: uppercase; color: var(--or-clair); }
+
+/* ---------- La ville : la promenade (carte fixe, récit qui défile) ---------- */
+.vi-prom { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); grid-template-areas: "recit carte"; background: var(--ivoire); }
+.vi-prom__carte { grid-area: carte; position: sticky; top: 74px; z-index: 2; isolation: isolate; align-self: start; height: calc(100vh - 74px); height: calc(100svh - 74px); background: var(--sable); }
+.vi-carte { position: absolute; inset: 0; background: var(--sable); }
+.vi-carte .leaflet-tile-pane { filter: grayscale(1) sepia(.32) brightness(1.03) contrast(.9); }
+.vi-carte .leaflet-control-attribution { background: rgba(246, 241, 231, .8); font-size: 10px; }
+.vi-carte__etat { position: absolute; left: 20px; bottom: 26px; z-index: 500; display: flex; align-items: center; gap: 16px; max-width: calc(100% - 40px); margin: 0; padding: 14px 22px 14px 18px; background: rgba(31, 42, 36, .9); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: var(--ivoire); font: 400 16px/1.3 var(--titre); pointer-events: none; }
+.vi-carte__etat [data-carte-num] { font: italic 300 34px/1 var(--titre); color: var(--or-clair); font-variant-numeric: lining-nums; }
+.vi-carte__note { position: absolute; top: 16px; right: 16px; z-index: 500; margin: 0; padding: 7px 12px; background: rgba(246, 241, 231, .9); font-size: 11.5px; color: var(--encre-douce); }
+.vi-pin { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--eucalyptus); color: var(--ivoire); border: 2px solid var(--ivoire); box-shadow: 0 0 0 1px var(--or), 0 4px 12px rgba(20, 28, 23, .25); font: 500 11px/1 var(--texte); transition: transform .5s var(--lent), background .5s, opacity .5s; }
+.vi-pin.est-loin { opacity: .5; }
+.vi-pin.est-actif { position: relative; background: var(--or); transform: scale(1.4); opacity: 1; }
+.vi-pin.est-actif::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 1px solid var(--or); animation: vi-onde 2.2s var(--lent) infinite; }
+@keyframes vi-onde { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+.vi-prom__recit { grid-area: recit; min-width: 0; padding: clamp(40px, 6vw, 96px) clamp(28px, 5vw, 96px) clamp(80px, 10vw, 160px) var(--marge); }
+.vi-quartier { padding-top: clamp(70px, 9vw, 130px); scroll-margin-top: 74px; }
+.vi-quartier:first-child { padding-top: 0; }
+.vi-quartier__image { aspect-ratio: 16 / 9; overflow: hidden; margin-bottom: 34px; background: var(--sable); }
+.vi-quartier__image img { width: 100%; height: 100%; object-fit: cover; }
+.vi-quartier h2 { margin: 12px 0 18px; font: 300 clamp(46px, 5.4vw, 92px)/.92 var(--titre); letter-spacing: -.015em; color: var(--eucalyptus); }
+.vi-quartier__intro { margin: 0 0 28px; max-width: 30em; font: italic 400 clamp(20px, 1.8vw, 25px)/1.45 var(--titre); color: var(--encre-douce); }
+.vi-lieu { position: relative; padding: clamp(40px, 5vw, 64px) 0; border-top: 1px solid var(--sable); scroll-margin-top: 90px; }
+.vi-lieu__image figure { margin: 0; overflow: hidden; cursor: zoom-in; background: var(--sable); }
+.vi-lieu__image img { width: 100%; max-height: 78vh; object-fit: cover; }
+.vi-lieu__texte { position: relative; padding-top: 28px; }
+.vi-lieu__num { position: absolute; right: 0; top: 14px; font: italic 300 clamp(70px, 7vw, 116px)/1 var(--titre); color: transparent; -webkit-text-stroke: 1px var(--or-clair); font-variant-numeric: lining-nums; pointer-events: none; transition: color .8s var(--lent); }
+.vi-lieu.est-actif .vi-lieu__num { color: rgba(201, 174, 124, .25); }
+.vi-lieu h3 { max-width: 78%; margin: 10px 0 16px; font: 400 clamp(30px, 3vw, 46px)/1.05 var(--titre); transition: color .6s var(--lent); }
+.vi-lieu.est-actif h3 { color: var(--eucalyptus); }
+.vi-lieu__texte > p:not(.etiquette) { margin: 0; max-width: 38em; font-size: 16.5px; color: var(--encre-douce); }
+.vi-lieu__galerie { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 26px; }
+.vi-vignette { margin: 0; aspect-ratio: 1; overflow: hidden; cursor: zoom-in; background: var(--sable); }
+.vi-vignette img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--lent); }
+.vi-vignette:hover img { transform: scale(1.08); }
+.vi-lieu__recit { display: inline-flex; flex-direction: column; gap: 4px; margin-top: 26px; padding-bottom: 5px; border-bottom: 1px solid var(--or); text-decoration: none; font: italic 400 20px/1.25 var(--titre); color: var(--encre); transition: color .4s; }
+.vi-lieu__recit span { font: 500 10.5px/1 var(--texte); font-style: normal; letter-spacing: .22em; text-transform: uppercase; color: var(--or); }
+.vi-lieu__recit:hover { color: var(--eucalyptus); }
+.vi-lieu--texte .vi-lieu__texte { padding: clamp(30px, 3.4vw, 48px) clamp(26px, 3vw, 44px); background: var(--papier); border-left: 2px solid var(--or); }
+.vi-lieu--texte .vi-lieu__num { right: clamp(20px, 2.4vw, 36px); top: clamp(20px, 2.4vw, 34px); }
+
+/* ---------- La ville : fin ---------- */
+.vi-fin, .rc-pause { position: relative; display: grid; place-items: center; min-height: 82vh; overflow: hidden; background: #141C17; color: var(--ivoire); text-align: center; }
+.vi-fin__image img, .rc-pause__image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vi-fin__voile, .rc-pause__voile { position: absolute; inset: 0; background: radial-gradient(70% 70% at 50% 50%, rgba(20, 28, 23, .78), rgba(20, 28, 23, .5)); }
+.vi-fin__texte { position: relative; z-index: 1; max-width: 980px; padding: clamp(80px, 10vw, 140px) var(--marge); }
+.vi-fin .etiquette, .rc-fin .etiquette { color: var(--or-clair); }
+.vi-fin h2, .rc-fin h2 { margin: 18px 0 8px; font: 300 clamp(40px, 5.4vw, 84px)/1 var(--titre); letter-spacing: -.01em; }
+.vi-fin__liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; }
+
+/* ---------- Les récits : ouverture en fondu enchaîné ---------- */
+.rc-ouv { position: relative; height: 100vh; height: 100svh; min-height: 660px; overflow: hidden; background: #141C17; color: var(--ivoire); }
+.rc-ouv__fond, .rc-ouv__diapo { position: absolute; inset: 0; }
+.rc-ouv__diapo { opacity: 0; animation: rc-diapo 42s linear infinite; animation-delay: calc(var(--i) * 7s); }
+.rc-ouv__diapo img { width: 100%; height: 100%; object-fit: cover; }
+@keyframes rc-diapo { 0% { opacity: 0; transform: scale(1.12); } 5% { opacity: 1; } 17% { opacity: 1; } 22% { opacity: 0; transform: scale(1.02); } 100% { opacity: 0; transform: scale(1.02); } }
+.rc-ouv__voile { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20, 28, 23, .88), rgba(20, 28, 23, .55) 55%, rgba(20, 28, 23, .3)), linear-gradient(180deg, rgba(20, 28, 23, .5), rgba(20, 28, 23, 0) 30%, rgba(20, 28, 23, .7)); }
+.rc-ouv__texte { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; max-width: 1180px; padding: 120px var(--marge) 170px; }
+.rc-ouv__texte > * { animation: vi-monte 1.5s var(--lent) both; }
+.rc-ouv__texte > :nth-child(2) { animation-delay: .15s; }
+.rc-ouv__texte > :nth-child(3) { animation-delay: .3s; }
+.rc-ouv__texte > :nth-child(4) { animation-delay: .45s; }
+.rc-ouv .etiquette { color: var(--or-clair); }
+.rc-ouv h1 { margin: 18px 0 26px; font: 300 clamp(60px, 10vw, 176px)/.86 var(--titre); letter-spacing: -.02em; }
+.rc-ouv h1 em { display: block; padding-left: .5em; font-style: italic; color: var(--or-clair); }
+.rc-ouv .chapeau { max-width: 32em; color: rgba(246, 241, 231, .88); }
+.rc-ouv .pt-ouv__suite { margin-top: 30px; }
+.rc-ouv__index { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; border-top: 1px solid rgba(246, 241, 231, .2); background: linear-gradient(180deg, rgba(20, 28, 23, 0), rgba(20, 28, 23, .5)); }
+.rc-ouv__index ol { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin: 0; padding: 0 var(--marge); list-style: none; }
+.rc-ouv__index a { display: block; height: 100%; padding: 18px 16px 24px 0; font-size: 12.5px; line-height: 1.35; text-decoration: none; color: rgba(246, 241, 231, .7); border-top: 1px solid transparent; margin-top: -1px; transition: color .4s, border-color .4s; }
+.rc-ouv__index a span { display: block; margin-bottom: 6px; font: italic 300 26px/1 var(--titre); color: var(--or-clair); }
+.rc-ouv__index a:hover, .rc-ouv__index a:focus-visible { color: var(--ivoire); border-top-color: var(--or-clair); }
+
+/* ---------- Les récits : un chapitre par grande double page ---------- */
+.rc-chap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); min-height: 92vh; border-top: 1px solid var(--sable); scroll-margin-top: 60px; }
+.rc-chap--inverse { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.rc-chap--inverse .rc-chap__image { order: 2; }
+.rc-chap__image { position: relative; display: block; min-height: 64vh; overflow: hidden; background: var(--sable); }
+.rc-chap__image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.js .rc-chap__image.vi-rideau.est-visible img { transition: clip-path 1.5s var(--lent), transform 2.4s var(--lent); }
+.rc-chap__image:hover img { transform: scale(1.03); }
+.rc-chap__texte { position: relative; align-self: center; min-width: 0; padding: clamp(64px, 8vw, 130px) clamp(28px, 5vw, 96px); }
+.rc-chap__chiffre { position: absolute; top: clamp(18px, 4vw, 60px); right: clamp(18px, 4vw, 60px); font: italic 300 clamp(110px, 14vw, 240px)/1 var(--titre); color: transparent; -webkit-text-stroke: 1px var(--or-clair); opacity: .75; pointer-events: none; }
+.rc-chap h2 { position: relative; margin: 14px 0 18px; font: 300 clamp(40px, 4.4vw, 74px)/1 var(--titre); letter-spacing: -.01em; }
+.rc-chap h2 a { text-decoration: none; transition: color .4s; }
+.rc-chap h2 a:hover { color: var(--eucalyptus); }
+.rc-chap__lieu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0 0 22px; font: 500 11px/1.4 var(--texte); letter-spacing: .2em; text-transform: uppercase; color: var(--encre-douce); }
+.rc-chap__lieu span + span::before { content: ""; display: inline-block; width: 26px; height: 1px; margin-right: 18px; vertical-align: middle; background: var(--or); }
+.rc-chap__chapeau { margin: 0; max-width: 26em; font: 400 clamp(20px, 1.7vw, 24px)/1.4 var(--titre); }
+.rc-chap__incipit { margin: 28px 0; padding-left: 22px; border-left: 1px solid var(--or); }
+.rc-chap__incipit p { margin: 0; max-width: 30em; font: italic 400 18.5px/1.55 var(--titre); color: var(--encre-douce); }
+.rc-chap__meta { display: flex; flex-wrap: wrap; gap: 6px 24px; list-style: none; margin: 0; padding: 0; font: 500 11px/1.4 var(--texte); letter-spacing: .18em; text-transform: uppercase; color: var(--or); }
+.rc-chap .bouton { margin-top: 30px; }
+.rc-chap__vignettes { display: flex; gap: 8px; margin-top: 44px; }
+.rc-chap__vignettes img { width: 76px; height: 76px; object-fit: cover; filter: sepia(.15); }
+.rc-chap__image--route { display: flex; flex-direction: column; justify-content: center; padding: clamp(48px, 7vw, 110px); background: radial-gradient(120% 100% at 80% 10%, #3B5A47 0%, var(--eucalyptus) 45%, var(--eucalyptus-fonce) 100%); color: var(--ivoire); text-decoration: none; }
+.rc-route__annee { font: italic 300 clamp(110px, 15vw, 250px)/.85 var(--titre); color: var(--or-clair); }
+.rc-route { position: relative; list-style: none; margin: 38px 0 0; padding: 0; }
+.rc-route::before { content: ""; position: absolute; left: 4px; top: 22px; bottom: 22px; width: 1px; background: rgba(201, 174, 124, .6); transform-origin: top; transform: scaleY(0); transition: transform 2.4s var(--lent) .3s; }
+.rc-chap__image--route.est-visible .rc-route::before, .rc-chap__image--route:not(.vi-rideau) .rc-route::before { transform: none; }
+.rc-route li { position: relative; padding: 9px 0 9px 36px; font: 400 clamp(22px, 2.2vw, 30px)/1.2 var(--titre); }
+.rc-route li::before { content: ""; position: absolute; left: 0; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: var(--eucalyptus-fonce); border: 1px solid var(--or-clair); }
+.rc-pause__texte { position: relative; z-index: 1; max-width: 1040px; margin: 0; padding: clamp(80px, 10vw, 140px) var(--marge); }
+.rc-pause__texte p { margin: 0; font: italic 300 clamp(34px, 4.6vw, 70px)/1.15 var(--titre); }
+.rc-pause__texte cite { display: block; margin-top: 26px; font: 500 11px/1.4 var(--texte); font-style: normal; letter-spacing: .22em; text-transform: uppercase; color: var(--or-clair); }
+.rc-fin { padding: clamp(90px, 12vw, 170px) var(--marge); background: var(--eucalyptus-fonce); color: var(--ivoire); text-align: center; }
+.rc-fin__texte { max-width: 900px; margin: 0 auto; }
+.rc-fin p:not(.etiquette) { max-width: 34em; margin: 16px auto 0; color: rgba(246, 241, 231, .8); }
+
+@media (max-width: 1100px) {
+  .rc-ouv__index ol { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .rc-ouv__index a { padding: 12px 12px 14px 0; }
+  .rc-ouv__texte { padding-bottom: 230px; }
+}
+@media (max-width: 900px) {
+  .vi-quartiers__rang { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 62%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .vi-quartiers__rang::-webkit-scrollbar { display: none; }
+  .vi-quartier-tuile { scroll-snap-align: start; }
+  .vi-prom { grid-template-columns: minmax(0, 1fr); grid-template-areas: "carte" "recit"; }
+  .vi-prom__carte { top: 72px; height: 36vh; height: 36svh; border-bottom: 1px solid var(--sable); }
+  .vi-carte__note { display: none; }
+  .vi-carte__etat { left: 10px; bottom: 10px; max-width: calc(100% - 20px); padding: 8px 14px 8px 12px; gap: 10px; font-size: 14px; }
+  .vi-carte__etat [data-carte-num] { font-size: 24px; }
+  .vi-prom__recit { padding: 40px var(--marge) 90px; }
+  .vi-quartier, .vi-lieu { scroll-margin-top: calc(72px + 36svh + 8px); }
+  .vi-lieu h3 { max-width: 74%; }
+  .rc-chap, .rc-chap--inverse { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .rc-chap--inverse .rc-chap__image { order: 0; }
+  .rc-chap__image { min-height: 0; aspect-ratio: 4 / 3; }
+  .rc-chap__image--route { aspect-ratio: auto; padding: 56px var(--marge); }
+  .rc-chap__texte { padding: 44px var(--marge) 72px; }
+  .rc-chap__chiffre { top: 20px; font-size: 110px; }
+  .rc-ouv__index { display: none; }
+  .rc-ouv__texte { justify-content: flex-end; padding-bottom: 72px; }
+  .vi-fin, .rc-pause { min-height: 70vh; }
+}
+@media (max-width: 600px) {
+  .vi-quartiers__rang { grid-auto-columns: 78%; }
+  .vi-ouv__legende { display: none; }
+  .vi-lieu__galerie { gap: 6px; }
+  .rc-chap__vignettes img { width: 64px; height: 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vi-ouv__image img, .vi-ouv__texte > *, .rc-ouv__texte > *, .vi-pin.est-actif::after { animation: none; }
+  .rc-ouv__diapo { animation: none; }
+  .rc-ouv__diapo:first-child { opacity: 1; }
+  .js .vi-rideau img { clip-path: none; transform: none; transition: none; }
+  .rc-route::before { transform: none; transition: none; }
+}
+
 /* ---------- Tablette et téléphone ---------- */
 /* ---------- Chronologie : récit au défilement ---------- */
 .temps__invite { margin-top: 22px; font: 500 11px/1.5 var(--texte); letter-spacing: .22em; text-transform: uppercase; color: var(--or); }

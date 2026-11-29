@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   var reduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.documentElement.classList.add("js");
 
   // En-tête : transparent sur la photo d'ouverture, plein ensuite.
   var entete = document.getElementById("entete");
@@ -30,7 +31,7 @@
   }
 
   // Apparition douce au défilement.
-  var aApparaitre = document.querySelectorAll(".apparait");
+  var aApparaitre = document.querySelectorAll(".apparait, .vi-rideau");
   if ("IntersectionObserver" in window && !reduit) {
     var obs = new IntersectionObserver(function (entrees) {
       entrees.forEach(function (e) {
@@ -249,26 +250,64 @@
     window.ptReveler();
   }
 
-  // ---------- La ville : carte Leaflet ----------
+  // ---------- La ville : la promenade ----------
+  // Carte fixe à côté du récit : l'étape lue s'allume et la carte s'y rend ; un repère cliqué mène à son étape.
   var carteEl = document.getElementById("carte-ville");
   if (carteEl && window.L && window.LIEUX) {
-    var carte = L.map(carteEl, { scrollWheelZoom: false }).setView([-21.4418, 47.0858], 15);
+    var etroit = window.matchMedia("(max-width: 900px)").matches;
+    var carte = L.map(carteEl, { scrollWheelZoom: false, dragging: !etroit || !L.Browser.mobile, tap: false, zoomControl: !etroit })
+      .setView([-21.4418, 47.0858], 16);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 18, attribution: "© les contributeurs d'OpenStreetMap"
+      maxZoom: 19, attribution: "© les contributeurs d'OpenStreetMap"
     }).addTo(carte);
-    var icone = L.divIcon({ className: "", html: '<span style="display:block;width:14px;height:14px;border-radius:50%;background:#2F4A3A;border:2px solid #F6F1E7;box-shadow:0 0 0 1px #A8854A"></span>', iconSize: [14, 14], iconAnchor: [7, 7] });
-    var bornes = [];
-    window.LIEUX.forEach(function (l) {
-      var m = L.marker([l.lat, l.lng], { icon: icone, title: l.titre }).addTo(carte);
-      m.bindPopup("<b></b><a></a>");
-      m.on("popupopen", function (e) {
-        var c = e.popup.getElement().querySelector(".leaflet-popup-content");
-        c.querySelector("b").textContent = l.titre;
-        var a = c.querySelector("a"); a.href = "#" + l.ancre; a.textContent = "Lire la notice";
+    var pastilles = [], bornes = [];
+    var deux = function (n) { return (n < 10 ? "0" : "") + n; };
+    window.LIEUX.forEach(function (l, i) {
+      var icone = L.divIcon({ className: "", html: '<span class="vi-pin">' + deux(l.num) + "</span>", iconSize: [30, 30], iconAnchor: [15, 15] });
+      var m = L.marker([l.lat, l.lng], { icon: icone, title: l.titre, keyboard: false }).addTo(carte);
+      m.on("click", function () {
+        var cible = document.getElementById(l.ancre);
+        if (cible) cible.scrollIntoView({ behavior: reduit ? "auto" : "smooth", block: "start" });
       });
+      pastilles.push(m);
       bornes.push([l.lat, l.lng]);
     });
-    carte.fitBounds(bornes, { padding: [30, 30] });
+    carte.fitBounds(bornes, { padding: [40, 40] });
+    var etatNum = document.querySelector("[data-carte-num]");
+    var etatTitre = document.querySelector("[data-carte-titre]");
+    var actif = -1;
+    var allumer = function (i) {
+      if (i === actif || !window.LIEUX[i]) return;
+      actif = i;
+      var l = window.LIEUX[i];
+      pastilles.forEach(function (m, k) {
+        var el = m.getElement() && m.getElement().firstChild;
+        if (!el) return;
+        el.classList.toggle("est-actif", k === i);
+        el.classList.toggle("est-loin", window.LIEUX[k].quartier !== l.quartier);
+        m.setZIndexOffset(k === i ? 1000 : 0);
+      });
+      document.querySelectorAll(".vi-lieu.est-actif").forEach(function (a) { a.classList.remove("est-actif"); });
+      var art = document.getElementById(l.ancre);
+      if (art) art.classList.add("est-actif");
+      if (etatNum) etatNum.textContent = deux(l.num);
+      if (etatTitre) etatTitre.textContent = l.titre;
+      if (reduit) carte.setView([l.lat, l.lng], 17);
+      else carte.flyTo([l.lat, l.lng], 17, { duration: 1.1 });
+    };
+    if ("IntersectionObserver" in window) {
+      var suivi = new IntersectionObserver(function (entrees) {
+        entrees.forEach(function (e) {
+          if (e.isIntersecting) allumer(parseInt(e.target.getAttribute("data-etape"), 10));
+        });
+      }, { rootMargin: etroit ? "-55% 0px -40% 0px" : "-45% 0px -50% 0px" });
+      document.querySelectorAll(".vi-lieu[data-etape]").forEach(function (a) { suivi.observe(a); });
+    }
+    // Une notice visée par son ancre s'allume dès l'arrivée.
+    if (location.hash) {
+      var vise = document.getElementById(location.hash.slice(1));
+      if (vise && vise.hasAttribute("data-etape")) allumer(parseInt(vise.getAttribute("data-etape"), 10));
+    }
   }
 
   // ---------- Chronologie : récit au défilement ----------
