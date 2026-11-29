@@ -299,6 +299,12 @@ figcaption, .legende { font-size: 13px; line-height: 1.5; color: var(--encre-dou
   float: left; font-size: 5.3em; line-height: .82; padding: .06em .1em 0 0; color: var(--eucalyptus); font-weight: 400;
 }
 .recit__intertitre { font-family: var(--texte); font-size: 12px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; color: var(--or); margin: 2.4em 0 1em; }
+/* Encadré « Ce que disent les historiens » (récit VII) */
+.encadre { max-width: calc(var(--lecture) + 4rem); margin: clamp(8px, 2vw, 24px) auto clamp(40px, 6vw, 72px); padding: clamp(26px, 3.4vw, 40px) clamp(22px, 3.4vw, 44px); background: var(--ivoire); border-top: 1px solid var(--or); border-bottom: 1px solid var(--sable); }
+.encadre .etiquette { margin: 0 0 14px; }
+.encadre p { font-family: var(--texte); font-size: 15px; line-height: 1.7; color: var(--encre-douce); margin: 0 0 .9em; }
+.encadre p:last-child { margin-bottom: 0; }
+@media (max-width: 700px) { .encadre { margin-left: var(--marge); margin-right: var(--marge); } }
 
 .exergue { max-width: 46rem; margin: clamp(56px, 8vw, 100px) auto; text-align: center; padding: 0 var(--marge); }
 .exergue p { font-family: var(--titre); font-style: italic; font-weight: 300; font-size: clamp(30px, 4vw, 50px); line-height: 1.2; color: var(--eucalyptus); margin: 0; }
