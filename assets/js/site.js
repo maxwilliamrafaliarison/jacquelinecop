@@ -498,7 +498,168 @@
   // Les pages (images) sont d'abord une simple liste ; ici, elles deviennent un livre :
   // double page sur grand écran, page seule sur téléphone, page qui tourne en 3D.
   var mag = document.querySelector("[data-magazine]");
-  if (mag) {
+  // Feuilletage à la main (StPageFlip) : on saisit la page n'importe où, à la souris ou au doigt,
+  // elle se plie et suit le geste ; relâchée, elle tourne ou retombe. Couvertures rigides.
+  if (mag && window.St && window.St.PageFlip) {
+    var N = Number(mag.dataset.pages), ratio = Number(mag.dataset.ratio) || 1.414;
+    var sources = Array.prototype.map.call(mag.querySelectorAll(".mag__pages img"), function (im) { return im.getAttribute("src"); });
+    var scene = mag.querySelector(".mag__scene");
+    var compte = mag.querySelector(".mag__compte"), progres = mag.querySelector(".mag__progres span");
+    var bPrec = mag.querySelector(".mag__btn--prec"), bSuiv = mag.querySelector(".mag__btn--suiv");
+    var fermerBtn = mag.querySelector(".mag__fermer");
+    ["mag__barre", "mag__progres", "mag__aide"].forEach(function (c) { mag.querySelector("." + c).hidden = false; });
+    mag.classList.add("mag--livre", "mag--pf");
+    var decal = document.createElement("div");
+    decal.className = "mag__decal";
+    scene.appendChild(decal);
+    var livre = null, feuillets = [], courant = 0, double = true, largeurPage = 400, hauteur = 566, etat = "read";
+    var m0 = /^#page-(\d+)$/.exec(location.hash);
+    if (m0) courant = Math.max(0, Math.min(N - 1, Number(m0[1]) - 1));
+
+    var nomPage = function (k) { return k === 0 ? "Couverture du magazine" : k === N - 1 ? "Quatrième de couverture" : "Page " + (k + 1); };
+    var url = function (k) {
+      var s = sources[k];
+      return largeurPage * (window.devicePixelRatio || 1) > 800 ? s.replace("/m/", "/l/") : s;
+    };
+    function charger(autour) {
+      for (var k = Math.max(0, autour - 3); k <= Math.min(N - 1, autour + 6); k++) {
+        var im = feuillets[k] && feuillets[k].querySelector("img");
+        if (im && !im.getAttribute("src")) im.src = url(k);
+      }
+    }
+    function paysage() { return livre && livre.getOrientation() === "landscape"; }
+    function decaler() {
+      // En double page, la couverture et la quatrième, seules, sont recentrées ; le décalage s'efface dès qu'on saisit la page.
+      var t = "none";
+      if (paysage() && etat === "read") {
+        if (courant === 0) t = "translateX(-25%)";
+        else if (courant >= N - 1 && N % 2 === 0) t = "translateX(25%)";
+      }
+      decal.style.transform = t;
+    }
+    function maj() {
+      var i = courant, t;
+      if (i === 0) t = "Couverture";
+      else if (i >= N - 1) t = "Quatrième de couverture";
+      else if (paysage()) t = "Pages " + (i + 1) + " et " + (i + 2) + " sur " + N;
+      else t = "Page " + (i + 1) + " sur " + N;
+      compte.textContent = t;
+      progres.style.width = (i / (N - 1) * 100) + "%";
+      bPrec.disabled = i === 0;
+      bSuiv.disabled = paysage() ? i >= N - 1 : i === N - 1;
+      decaler();
+      charger(i);
+    }
+    function construire() {
+      if (livre) { courant = livre.getCurrentPageIndex(); livre.destroy(); livre = null; }
+      var cadre = document.createElement("div");
+      cadre.className = "mag__pf";
+      cadre.style.width = Math.round(largeurPage * (double ? 2 : 1)) + "px";
+      cadre.style.height = Math.round(hauteur) + "px";
+      decal.appendChild(cadre);
+      var anciens = feuillets;
+      feuillets = [];
+      for (var k = 0; k < N; k++) {
+        var f = document.createElement("div");
+        f.className = "mag__feuillet";
+        if (k === 0 || k === N - 1) f.setAttribute("data-density", "hard");
+        var im = document.createElement("img");
+        im.alt = nomPage(k);
+        im.draggable = false;
+        im.decoding = "async";
+        var ancien = anciens[k] && anciens[k].querySelector("img");
+        if (ancien && ancien.getAttribute("src") && ancien.getAttribute("src") === url(k)) im.src = ancien.getAttribute("src");
+        f.appendChild(im);
+        cadre.appendChild(f);
+        feuillets.push(f);
+      }
+      charger(courant);
+      livre = new window.St.PageFlip(cadre, {
+        width: Math.round(largeurPage), height: Math.round(hauteur), size: "fixed", autoSize: false,
+        showCover: true, usePortrait: true, startPage: courant,
+        drawShadow: true, maxShadowOpacity: .5, flippingTime: reduit ? 250 : 1100,
+        mobileScrollSupport: true, swipeDistance: 25, showPageCorners: true, useMouseEvents: true, clickEventForward: true
+      });
+      livre.loadFromHTML(feuillets);
+      livre.on("flip", function (e) { courant = e.data; maj(); });
+      livre.on("changeState", function (e) {
+        etat = e.data;
+        if (etat !== "read") charger(livre.getCurrentPageIndex());
+        decaler();
+        mag.classList.toggle("mag--saisie", etat === "user_fold");
+      });
+      courant = livre.getCurrentPageIndex();
+      maj();
+    }
+    function dimensionner() {
+      var plein = mag.classList.contains("mag--plein");
+      var dispoL = plein ? window.innerWidth - 40 : mag.clientWidth - 2 * parseFloat(getComputedStyle(mag).paddingLeft);
+      var dispoH = window.innerHeight - (plein ? 120 : 260);
+      double = dispoL >= 860 && dispoL / Math.max(300, dispoH) > 1.05;
+      mag.classList.toggle("mag--simple", !double);
+      var h = Math.max(320, Math.min(dispoH, (double ? dispoL / 2 : dispoL) * ratio));
+      largeurPage = h / ratio;
+      if (largeurPage * (double ? 2 : 1) > dispoL) { largeurPage = dispoL / (double ? 2 : 1); h = largeurPage * ratio; }
+      hauteur = h;
+      construire();
+    }
+    function suivante() { if (livre) livre.flipNext("bottom"); }
+    function precedente() { if (livre) livre.flipPrev("bottom"); }
+    function aller(p) {
+      var k = Math.max(0, Math.min(N - 1, p - 1));
+      if (!mag.classList.contains("mag--plein")) mag.scrollIntoView({ behavior: reduit ? "auto" : "smooth", block: "center" });
+      charger(k);
+      if (reduit) { livre.turnToPage(k); courant = livre.getCurrentPageIndex(); maj(); }
+      else setTimeout(function () { livre.flip(k, "bottom"); }, 350);
+    }
+    function ouvrirPlein() {
+      mag.classList.add("mag--plein");
+      document.documentElement.classList.add("mag-ouvert");
+      fermerBtn.hidden = false;
+      if (mag.requestFullscreen) mag.requestFullscreen().catch(function () {});
+      dimensionner();
+    }
+    function fermerPlein() {
+      if (!mag.classList.contains("mag--plein")) return;
+      mag.classList.remove("mag--plein");
+      document.documentElement.classList.remove("mag-ouvert");
+      fermerBtn.hidden = true;
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+      dimensionner();
+    }
+    bPrec.addEventListener("click", precedente);
+    bSuiv.addEventListener("click", suivante);
+    fermerBtn.addEventListener("click", fermerPlein);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-plein-ecran]"), function (b) { b.addEventListener("click", ouvrirPlein); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-aller]"), function (b) {
+      b.addEventListener("click", function () { aller(Number(b.dataset.aller)); });
+    });
+    window.addEventListener("hashchange", function () {
+      var h = /^#page-(\d+)$/.exec(location.hash);
+      if (h) aller(Number(h[1]));
+    });
+    document.addEventListener("fullscreenchange", function () { if (!document.fullscreenElement) fermerPlein(); });
+    document.addEventListener("keydown", function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      var r = mag.getBoundingClientRect();
+      var visible = mag.classList.contains("mag--plein") || (r.top < window.innerHeight * .6 && r.bottom > window.innerHeight * .4);
+      if (!visible) return;
+      if (e.key === "ArrowRight") { e.preventDefault(); suivante(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); precedente(); }
+      else if (e.key === "Escape") fermerPlein();
+    });
+    var minuterieMag, largeurVue = window.innerWidth;
+    window.addEventListener("resize", function () {
+      clearTimeout(minuterieMag);
+      minuterieMag = setTimeout(function () {
+        // Sur téléphone, la barre d'adresse qui se replie change la hauteur : on ne reconstruit que si la largeur change.
+        if (window.innerWidth === largeurVue && !mag.classList.contains("mag--plein")) return;
+        largeurVue = window.innerWidth;
+        dimensionner();
+      }, 200);
+    });
+    dimensionner();
+  } else if (mag) {
     var N = Number(mag.dataset.pages), ratio = Number(mag.dataset.ratio) || 1.414;
     var sources = Array.prototype.map.call(mag.querySelectorAll(".mag__pages img"), function (im) { return im.getAttribute("src"); });
     var grande = function (s) { return s.replace("/m/", "/l/"); };

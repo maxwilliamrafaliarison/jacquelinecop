@@ -865,6 +865,25 @@ html.mag-ouvert { overflow: hidden; }
   .rc-route::before { transform: none; transition: none; }
 }
 
+/* ---------- Magazine : feuilletage à la main (StPageFlip) ---------- */
+.stf__parent { position: relative; display: block; box-sizing: border-box; transform: translateZ(0); -ms-touch-action: pan-y; touch-action: pan-y; }
+.stf__wrapper { position: relative; width: 100%; box-sizing: border-box; }
+.mag__pf .stf__wrapper { height: 100%; }
+.stf__block { position: absolute; width: 100%; height: 100%; box-sizing: border-box; perspective: 2000px; }
+.stf__item { display: none; position: absolute; transform-style: preserve-3d; }
+.stf__outerShadow, .stf__innerShadow, .stf__hardShadow, .stf__hardInnerShadow { position: absolute; left: 0; top: 0; }
+.mag__decal { width: max-content; max-width: 100%; margin: 0 auto; transition: transform .9s var(--lent); }
+.mag__pf { margin: 0 auto; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.mag--saisie .mag__pf { cursor: grabbing; }
+.mag__feuillet { overflow: hidden; background: var(--papier); }
+.mag__feuillet img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
+.mag__feuillet::after { content: ""; position: absolute; top: 0; bottom: 0; width: 7%; pointer-events: none; }
+.mag__feuillet.--left::after { right: 0; background: linear-gradient(90deg, rgba(31, 42, 36, 0), rgba(31, 42, 36, .17)); }
+.mag__feuillet.--right::after { left: 0; background: linear-gradient(270deg, rgba(31, 42, 36, 0), rgba(31, 42, 36, .15)); }
+.mag__feuillet.--hard::after, .mag--simple .mag__feuillet::after { display: none; }
+.mag--pf .mag__scene { filter: drop-shadow(0 26px 30px rgba(31, 42, 36, .28)); }
+@media (prefers-reduced-motion: reduce) { .mag__decal { transition: none; } }
+
 /* ---------- Tablette et téléphone ---------- */
 /* ---------- Chronologie : récit au défilement ---------- */
 .temps__invite { margin-top: 22px; font: 500 11px/1.5 var(--texte); letter-spacing: .22em; text-transform: uppercase; color: var(--or); }
