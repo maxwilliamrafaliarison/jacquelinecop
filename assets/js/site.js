@@ -256,7 +256,7 @@
   if (carteEl && window.L && window.LIEUX) {
     var etroit = window.matchMedia("(max-width: 900px)").matches;
     var carte = L.map(carteEl, { scrollWheelZoom: false, dragging: !etroit || !L.Browser.mobile, tap: false, zoomControl: !etroit })
-      .setView([-21.4418, 47.0858], 16);
+      .setView([-21.4530, 47.0860], 15);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19, attribution: "© les contributeurs d'OpenStreetMap"
     }).addTo(carte);
@@ -270,7 +270,7 @@
         if (cible) cible.scrollIntoView({ behavior: reduit ? "auto" : "smooth", block: "start" });
       });
       pastilles.push(m);
-      bornes.push([l.lat, l.lng]);
+      if (!l.loin) bornes.push([l.lat, l.lng]);
     });
     carte.fitBounds(bornes, { padding: [40, 40] });
     var etatNum = document.querySelector("[data-carte-num]");
@@ -292,8 +292,10 @@
       if (art) art.classList.add("est-actif");
       if (etatNum) etatNum.textContent = deux(l.num);
       if (etatTitre) etatTitre.textContent = l.titre;
-      if (reduit) carte.setView([l.lat, l.lng], 17);
-      else carte.flyTo([l.lat, l.lng], 17, { duration: 1.1 });
+      // Un lieu hors de la ville (Vohipeno) : la carte prend de la hauteur pour le montrer.
+      var zoom = l.loin ? 8 : 17;
+      if (reduit) carte.setView([l.lat, l.lng], zoom);
+      else carte.flyTo([l.lat, l.lng], zoom, { duration: l.loin ? 2.2 : 1.1 });
     };
     if ("IntersectionObserver" in window) {
       var suivi = new IntersectionObserver(function (entrees) {
