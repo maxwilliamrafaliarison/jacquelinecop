@@ -245,4 +245,96 @@
     });
     carte.fitBounds(bornes, { padding: [30, 30] });
   }
+
+  // ---------- Chronologie : récit au défilement ----------
+  // Une scène fixe ; chaque tranche de défilement montre une date. Sans mouvement réduit seulement,
+  // et seulement si chaque date tient à l'écran : sinon la frise simple reste affichée.
+  var temps = document.querySelector("[data-temps]");
+  if (temps && !reduit && window.requestAnimationFrame) {
+    var etapes = Array.prototype.slice.call(temps.querySelectorAll(".temps__item"));
+    var n = etapes.length, actif = -1, attente = false, animCompteur = null;
+    var deux = function (k) { return (k < 10 ? "0" : "") + k; };
+    var rail = document.createElement("div");
+    rail.className = "temps__rail";
+    rail.innerHTML = '<span class="temps__borne"></span><div class="temps__fil"><span class="temps__rempli"></span></div><span class="temps__borne"></span><span class="temps__compte" aria-live="polite"></span>';
+    var bornesRail = rail.querySelectorAll(".temps__borne");
+    bornesRail[0].textContent = etapes[0].dataset.annee;
+    bornesRail[1].textContent = etapes[n - 1].dataset.annee;
+    var fil = rail.querySelector(".temps__fil"), rempli = rail.querySelector(".temps__rempli"), compteEtape = rail.querySelector(".temps__compte");
+    var points = etapes.map(function (et, k) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "temps__point";
+      b.style.left = (n > 1 ? (k / (n - 1)) * 100 : 0) + "%";
+      b.setAttribute("aria-label", et.querySelector(".temps__date").textContent + " : " + et.querySelector("h2").textContent);
+      b.addEventListener("click", function () { aller(k); });
+      fil.appendChild(b);
+      return b;
+    });
+    temps.querySelector(".temps__scene").appendChild(rail);
+
+    function longueur() { return Math.max(1, temps.offsetHeight - window.innerHeight); }
+    function aller(k) {
+      var haut = temps.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({ top: haut + ((k + 0.5) / n) * longueur(), behavior: "smooth" });
+    }
+    function compter(el, de, a) {
+      if (animCompteur) cancelAnimationFrame(animCompteur);
+      if (!de || de === a) { el.textContent = a; return; }
+      var t0 = null, duree = 900;
+      function pas(t) {
+        if (t0 === null) t0 = t;
+        var x = Math.min(1, (t - t0) / duree), e = 1 - Math.pow(1 - x, 3);
+        el.textContent = Math.round(de + (a - de) * e);
+        if (x < 1) animCompteur = requestAnimationFrame(pas);
+      }
+      animCompteur = requestAnimationFrame(pas);
+    }
+    function montrerEtape(k) {
+      var avant = actif;
+      actif = k;
+      etapes.forEach(function (et, j) {
+        et.classList.toggle("est-actif", j === k);
+        et.classList.toggle("est-passe", j < k);
+        et.setAttribute("aria-hidden", j === k ? "false" : "true");
+      });
+      points.forEach(function (b, j) {
+        b.classList.toggle("est-passe", j < k);
+        if (j === k) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+      });
+      compteEtape.textContent = deux(k + 1) + " / " + deux(n);
+      // Les photos de la date et des deux suivantes se chargent d'avance.
+      etapes.slice(Math.max(0, k - 1), k + 3).forEach(function (et) {
+        var im = et.querySelector("img");
+        if (im) im.loading = "eager";
+      });
+      compter(etapes[k].querySelector(".temps__annee"), avant >= 0 ? Number(etapes[avant].dataset.annee) : 0, Number(etapes[k].dataset.annee));
+    }
+    function maj() {
+      attente = false;
+      if (!temps.classList.contains("temps--anime")) return;
+      var p = Math.min(1, Math.max(0, -temps.getBoundingClientRect().top / longueur()));
+      rempli.style.transform = "scaleX(" + p.toFixed(4) + ")";
+      var k = Math.min(n - 1, Math.floor(p * n));
+      if (k !== actif) montrerEtape(k);
+    }
+    function deborde() {
+      return etapes.some(function (et) { return et.scrollHeight > et.clientHeight + 2; });
+    }
+    function installer() {
+      temps.classList.add("temps--anime");
+      if (window.innerHeight < 560 || deborde()) {
+        temps.classList.remove("temps--anime");
+        etapes.forEach(function (et) { et.classList.remove("est-actif", "est-passe"); et.removeAttribute("aria-hidden"); });
+        actif = -1;
+        return;
+      }
+      maj();
+    }
+    window.addEventListener("scroll", function () { if (!attente) { attente = true; requestAnimationFrame(maj); } }, { passive: true });
+    var minuterie;
+    window.addEventListener("resize", function () { clearTimeout(minuterie); minuterie = setTimeout(installer, 200); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(installer); else installer();
+    installer();
+  }
 })();
