@@ -193,6 +193,7 @@
     var theme = "tout";
     function normaliser(t) { return t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
     figures.forEach(function (f) { f._texte = normaliser(f.dataset.num + " " + f.dataset.legende + " " + (f.dataset.inscription || "")); });
+    var sectionsPt = Array.prototype.slice.call(planche.querySelectorAll("[data-section]"));
     function appliquer() {
       var q = normaliser(champ.value.trim()).replace(/^jj\s*-?\s*/, "");
       var n = 0;
@@ -200,8 +201,15 @@
         var ok = (theme === "tout" || f.dataset.theme === theme) && (!q || f._texte.indexOf(q) !== -1);
         f.hidden = !ok; if (ok) n++;
       });
+      sectionsPt.forEach(function (s) {
+        var k = s.querySelectorAll("figure:not([hidden])").length;
+        s.hidden = k === 0;
+        var c = s.querySelector("[data-compte-section]");
+        if (c) c.textContent = k;
+      });
       compte.textContent = n + (n > 1 ? " photographies" : " photographie");
       aucun.hidden = n !== 0;
+      if (window.ptReveler) window.ptReveler();
     }
     boutons.forEach(function (b) {
       b.addEventListener("click", function () {
@@ -222,6 +230,23 @@
       }
     }
     appliquer();
+  }
+
+  // ---------- Photothèque : apparition en cascade ----------
+  if (planche && "IntersectionObserver" in window && !reduit) {
+    planche.classList.add("pt-anime");
+    var ptObs = new IntersectionObserver(function (entrees) {
+      var lot = entrees.filter(function (e) { return e.isIntersecting; });
+      lot.forEach(function (e, i) {
+        e.target.style.setProperty("--d", Math.min(i, 8) * 0.06 + "s");
+        e.target.classList.add("vu");
+        ptObs.unobserve(e.target);
+      });
+    }, { rootMargin: "0px 0px -6% 0px" });
+    window.ptReveler = function () {
+      planche.querySelectorAll(".pt-mur figure:not(.vu)").forEach(function (f) { ptObs.observe(f); });
+    };
+    window.ptReveler();
   }
 
   // ---------- La ville : carte Leaflet ----------
@@ -428,5 +453,180 @@
     window.addEventListener("resize", function () { clearTimeout(minuterie); minuterie = setTimeout(installer, 200); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(installer);
     installer();
+  }
+
+  // ---------- Magazine à feuilleter ----------
+  // Les pages (images) sont d'abord une simple liste ; ici, elles deviennent un livre :
+  // double page sur grand écran, page seule sur téléphone, page qui tourne en 3D.
+  var mag = document.querySelector("[data-magazine]");
+  if (mag) {
+    var N = Number(mag.dataset.pages), ratio = Number(mag.dataset.ratio) || 1.414;
+    var sources = Array.prototype.map.call(mag.querySelectorAll(".mag__pages img"), function (im) { return im.getAttribute("src"); });
+    var grande = function (s) { return s.replace("/m/", "/l/"); };
+    var livre = document.createElement("div");
+    livre.className = "mag__livre";
+    livre.innerHTML = '<div class="mag__page mag__page--g"><img alt=""></div><div class="mag__page mag__page--d"><img alt=""></div>' +
+      '<button type="button" class="mag__zone mag__zone--g" aria-label="Page précédente"></button>' +
+      '<button type="button" class="mag__zone mag__zone--d" aria-label="Page suivante"></button>' +
+      '<span class="mag__coin mag__coin--g" aria-hidden="true"></span><span class="mag__coin mag__coin--d" aria-hidden="true"></span>';
+    mag.querySelector(".mag__scene").appendChild(livre);
+    var pg = livre.querySelector(".mag__page--g"), pd = livre.querySelector(".mag__page--d");
+    var compte = mag.querySelector(".mag__compte"), progres = mag.querySelector(".mag__progres span");
+    var bPrec = mag.querySelector(".mag__btn--prec"), bSuiv = mag.querySelector(".mag__btn--suiv");
+    var fermerBtn = mag.querySelector(".mag__fermer");
+    var vue = 0, double = true, anim = false, largeurPage = 400;
+    ["mag__barre", "mag__progres", "mag__aide"].forEach(function (c) { mag.querySelector("." + c).hidden = false; });
+    mag.classList.add("mag--livre");
+
+    function nbVues() { return double ? Math.floor(N / 2) + 1 : N; }
+    function pagesDe(v) {
+      if (!double) return { g: 0, d: v + 1 };
+      return { g: 2 * v >= 1 && 2 * v <= N ? 2 * v : 0, d: 2 * v + 1 <= N ? 2 * v + 1 : 0 };
+    }
+    function vueDe(p) { return double ? Math.floor(p / 2) : p - 1; }
+    function url(p) {
+      var s = sources[p - 1];
+      return largeurPage * (window.devicePixelRatio || 1) > 800 ? grande(s) : s;
+    }
+    function remplir(cadre, p) {
+      var im = cadre.querySelector("img");
+      cadre.classList.toggle("est-vide", !p);
+      if (p) { im.src = url(p); im.alt = p === 1 ? "Couverture du magazine" : p === N ? "Quatrième de couverture" : "Page " + p; }
+      else im.removeAttribute("src");
+    }
+    function precharger(v) {
+      [v - 1, v + 1, v + 2].forEach(function (w) {
+        if (w < 0 || w >= nbVues()) return;
+        var q = pagesDe(w);
+        [q.g, q.d].forEach(function (p) { if (p) { var i = new Image(); i.src = url(p); } });
+      });
+    }
+    function decalage(q) {
+      if (!double) return "none";
+      if (!q.g) return "translateX(-25%)";
+      if (!q.d) return "translateX(25%)";
+      return "none";
+    }
+    function majInfos() {
+      var q = pagesDe(vue);
+      var t = q.d === 1 ? "Couverture" : (q.g === N && !q.d) ? "Quatrième de couverture" :
+        (q.g && q.d) ? "Pages " + q.g + " et " + q.d + " sur " + N : "Page " + (q.d || q.g) + " sur " + N;
+      compte.textContent = t;
+      progres.style.width = (nbVues() > 1 ? vue / (nbVues() - 1) * 100 : 0) + "%";
+      bPrec.disabled = vue === 0;
+      bSuiv.disabled = vue === nbVues() - 1;
+      livre.querySelector(".mag__zone--g").disabled = vue === 0;
+      livre.querySelector(".mag__zone--d").disabled = vue === nbVues() - 1;
+    }
+    function afficher(v) {
+      vue = Math.max(0, Math.min(nbVues() - 1, v));
+      var q = pagesDe(vue);
+      remplir(pg, q.g); remplir(pd, q.d);
+      livre.style.transform = decalage(q);
+      majInfos();
+      precharger(vue);
+    }
+    function dimensionner() {
+      var plein = mag.classList.contains("mag--plein");
+      var dispoL = plein ? window.innerWidth - 40 : mag.clientWidth - 2 * parseFloat(getComputedStyle(mag).paddingLeft);
+      var dispoH = window.innerHeight - (plein ? 120 : 260);
+      var premiere = vue === 0 && !double ? 1 : (pagesDe(vue).d || pagesDe(vue).g || 1);
+      double = dispoL >= 860 && dispoL / Math.max(300, dispoH) > 1.05;
+      mag.classList.toggle("mag--simple", !double);
+      var h = Math.min(dispoH, (double ? dispoL / 2 : dispoL) * ratio);
+      h = Math.max(320, h);
+      largeurPage = h / ratio;
+      if (largeurPage * (double ? 2 : 1) > dispoL) { largeurPage = dispoL / (double ? 2 : 1); h = largeurPage * ratio; }
+      livre.style.width = Math.round(largeurPage * (double ? 2 : 1)) + "px";
+      livre.style.height = Math.round(h) + "px";
+      afficher(vueDe(premiere));
+    }
+    function tourner(sens) {
+      if (anim) return;
+      var v2 = vue + sens;
+      if (v2 < 0 || v2 >= nbVues()) return;
+      var a = pagesDe(vue), b = pagesDe(v2);
+      if (reduit) { afficher(v2); return; }
+      anim = true;
+      var f = document.createElement("div");
+      f.className = "mag__feuille mag__feuille--" + (double ? (sens > 0 ? "suiv" : "prec") : "suiv");
+      f.innerHTML = '<div class="mag__face"><img alt=""></div><div class="mag__face mag__face--dos"><img alt=""></div>';
+      var avant = f.firstChild, dos = f.lastChild;
+      var depart, arrivee;
+      if (double) {
+        if (sens > 0) { remplir(avant, a.d); remplir(dos, b.g); remplir(pd, b.d); depart = "rotateY(0deg)"; arrivee = "rotateY(-180deg)"; }
+        else { remplir(avant, a.g); remplir(dos, b.d); remplir(pg, b.g); depart = "rotateY(0deg)"; arrivee = "rotateY(180deg)"; }
+      } else if (sens > 0) { remplir(avant, a.d); remplir(dos, 0); remplir(pd, b.d); depart = "rotateY(0deg)"; arrivee = "rotateY(-180deg)"; }
+      else { remplir(avant, b.d); remplir(dos, 0); depart = "rotateY(-180deg)"; arrivee = "rotateY(0deg)"; }
+      f.style.transform = depart;
+      livre.appendChild(f);
+      var fin = function () {
+        if (!anim) return;
+        anim = false;
+        f.remove();
+        afficher(v2);
+      };
+      var lancer = function () {
+        void f.offsetWidth;
+        f.classList.add("tourne");
+        f.style.transform = arrivee;
+        livre.style.transform = decalage(b);
+        f.addEventListener("transitionend", function (e) { if (e.target === f) fin(); });
+        setTimeout(fin, 1300);
+      };
+      var im = dos.querySelector("img").getAttribute("src") ? dos.querySelector("img") : avant.querySelector("img");
+      if (im.decode) im.decode().then(lancer, lancer); else lancer();
+    }
+    function aller(p) {
+      afficher(vueDe(Math.max(1, Math.min(N, p))));
+      if (!mag.classList.contains("mag--plein")) mag.scrollIntoView({ behavior: reduit ? "auto" : "smooth", block: "center" });
+    }
+    function ouvrirPlein() {
+      mag.classList.add("mag--plein");
+      document.documentElement.classList.add("mag-ouvert");
+      fermerBtn.hidden = false;
+      if (mag.requestFullscreen) mag.requestFullscreen().catch(function () {});
+      dimensionner();
+    }
+    function fermerPlein() {
+      if (!mag.classList.contains("mag--plein")) return;
+      mag.classList.remove("mag--plein");
+      document.documentElement.classList.remove("mag-ouvert");
+      fermerBtn.hidden = true;
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+      dimensionner();
+    }
+    bPrec.addEventListener("click", function () { tourner(-1); });
+    bSuiv.addEventListener("click", function () { tourner(1); });
+    livre.querySelector(".mag__zone--g").addEventListener("click", function () { tourner(-1); });
+    livre.querySelector(".mag__zone--d").addEventListener("click", function () { tourner(1); });
+    fermerBtn.addEventListener("click", fermerPlein);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-plein-ecran]"), function (b) { b.addEventListener("click", ouvrirPlein); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-aller]"), function (b) {
+      b.addEventListener("click", function () { aller(Number(b.dataset.aller)); });
+    });
+    document.addEventListener("fullscreenchange", function () { if (!document.fullscreenElement) fermerPlein(); });
+    document.addEventListener("keydown", function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      var r = mag.getBoundingClientRect();
+      var visible = mag.classList.contains("mag--plein") || (r.top < window.innerHeight * .6 && r.bottom > window.innerHeight * .4);
+      if (!visible) return;
+      if (e.key === "ArrowRight") { e.preventDefault(); tourner(1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); tourner(-1); }
+      else if (e.key === "Escape") fermerPlein();
+    });
+    var tx = null, ty = 0;
+    livre.addEventListener("touchstart", function (e) { if (e.touches.length === 1) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; } else tx = null; }, { passive: true });
+    livre.addEventListener("touchend", function (e) {
+      if (tx === null) return;
+      var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+      tx = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > 1.3 * Math.abs(dy)) tourner(dx < 0 ? 1 : -1);
+    }, { passive: true });
+    var minuterieMag;
+    window.addEventListener("resize", function () { clearTimeout(minuterieMag); minuterieMag = setTimeout(dimensionner, 150); });
+    var m = /^#page-(\d+)$/.exec(location.hash);
+    dimensionner();
+    if (m) afficher(vueDe(Number(m[1])));
   }
 })();
