@@ -441,12 +441,6 @@ mark.attente { background: rgba(168, 133, 74, .22); color: inherit; border-botto
 .groupe { max-width: var(--large); margin: 0 auto; padding: 0 var(--marge) clamp(56px, 7vw, 96px); }
 .groupe h2 { font-family: var(--titre); font-weight: 300; font-size: clamp(32px, 3.6vw, 48px); margin: 0 0 28px; }
 .groupe .personnes__grille { margin-top: 0; }
-.personnes__grille .personne__portraits { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0; border: 0; margin: 0 0 22px; }
-.personne__portraits figure { margin: 0; }
-.personne__portraits img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; object-position: center top; filter: sepia(.18) contrast(1.03); background: var(--sable); }
-.personne__portraits figcaption { margin-top: 10px; font: 500 10px/1.4 var(--texte); letter-spacing: .2em; text-transform: uppercase; color: var(--or); }
-.personnes__grille .personne__source { margin-top: 12px; font: 12px/1.5 var(--texte); color: var(--encre-douce); }
-@media (min-width: 760px) { .personnes__grille .personne--portraits { grid-column: span 2; padding-right: clamp(26px, 4vw, 64px); } }
 
 /* ---------- La ville : carte et lieux ---------- */
 .carte-ville { position: relative; z-index: 0; isolation: isolate; height: min(70vh, 620px); background: var(--sable); border-top: 1px solid var(--sable); border-bottom: 1px solid var(--sable); }
